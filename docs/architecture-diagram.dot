@@ -1,0 +1,42 @@
+// FitBook architecture diagram (render: dot -Tpng -Gdpi=200 architecture-diagram.dot -o architecture-diagram.png)
+digraph arch {
+  rankdir=TB; compound=true; graph [fontname="Helvetica", nodesep=0.3, ranksep=0.45, pad=0.3];
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF"];
+  edge [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  browser [label="Browser\n(Thymeleaf pages + chat page JS)", fillcolor="#E8F0FE"];
+
+  subgraph cluster_app {
+    label="Spring Boot application (Java 21)"; fontname="Helvetica-Bold"; fontsize=12; style=rounded; color="#666666";
+    subgraph cluster_web {
+      label="Web layer"; style="rounded,dashed"; color="#999999"; fontsize=10;
+      web [label="Page controllers (Home, Browse, Auth, Booking, Provider)\nSlotApiController (JSON)  |  AssistantController  |  ReminderController\nNotificationController (mock remote service)  |  HealthController"];
+      sec [label="AuthInterceptor (@RequiresRole: 401 / 403)\nGlobalExceptionHandler (status codes, no stack traces)", fillcolor="#FCE8E6"];
+    }
+    subgraph cluster_svc {
+      label="Service layer"; style="rounded,dashed"; color="#999999"; fontsize=10;
+      svc [label="BookingService -> BookingTransactions (@Transactional SERIALIZABLE, retry)\nSlotService  |  CatalogService  |  ProviderService  |  AuthService (BCrypt)"];
+      notif [label="NotificationService (fallback)\n-> NotificationClient gateway\n(timeout, retry, idempotency key)", fillcolor="#FFF4E0"];
+      ai [label="AssistantService + BookingTools (Agent 1)\nReminderAgent + @Scheduled (Agent 2)\nKnowledgeBase (RAG, SimpleVectorStore)", fillcolor="#E6F4EA"];
+    }
+    subgraph cluster_repo {
+      label="Repository layer (hand-written SQL, JdbcTemplate)"; style="rounded,dashed"; color="#999999"; fontsize=10;
+      repo [label="Jdbc{User, Provider, Service, Slot, Appointment}Repository\nJdbcNotificationLogRepository  |  JdbcChatMemoryRepository"];
+    }
+    obs [label="Micrometer metrics (/actuator/metrics)\nSLF4J logs (INFO / WARN / ERROR)", shape=note];
+  }
+
+  db [label="SQLite database file\n(WAL, transaction_mode=IMMEDIATE)", shape=cylinder, fillcolor="#F1F3F4"];
+  ext [label="Notification service\n(mock, POST /notifications)", fillcolor="#F1F3F4"];
+  gemini [label="Gemini API\n(chat + embeddings)", fillcolor="#F1F3F4"];
+
+  browser -> sec [label="HTTP + session cookie", lhead=cluster_web];
+  sec -> web [style=invis];
+  web -> svc [ltail=cluster_web, lhead=cluster_svc];
+  svc -> repo [ltail=cluster_svc, lhead=cluster_repo];
+  repo -> db [label="JDBC"];
+  svc -> notif [label="commit, then notify", fontsize=9];
+  notif -> ext [label="HTTP/JSON\n(one coarse-grained call)"];
+  ai -> svc [label="tools call the\nsame services", style=dashed];
+  ai -> gemini [label="Spring AI ChatClient"];
+}

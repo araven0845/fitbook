@@ -1,0 +1,59 @@
+// FitBook final database schema (render: dot -Tpng -Gdpi=200 er-diagram-final.dot -o er-diagram-final.png)
+digraph er {
+  rankdir=TB; graph [fontname="Helvetica", nodesep=0.4, ranksep=0.6, pad=0.3];
+  node [shape=plaintext, fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9, color="#444444"];
+  users [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#D2E3FC" colspan="2"><b>users</b></td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">username</td><td align="left">UNIQUE</td></tr>
+    <tr><td align="left">password_hash</td><td align="left">BCrypt</td></tr>
+    <tr><td align="left">role</td><td align="left">CUSTOMER | PROVIDER</td></tr>
+    <tr><td align="left">full_name, email</td><td align="left">email UNIQUE</td></tr>
+    <tr><td align="left">created_at</td><td></td></tr></table>>];
+  providers [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#D2E3FC" colspan="2"><b>providers</b></td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">user_id</td><td align="left">FK, UNIQUE (1:1)</td></tr>
+    <tr><td align="left">specialty, bio</td><td></td></tr></table>>];
+  services [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#D2E3FC" colspan="2"><b>services</b></td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">name, description</td><td></td></tr>
+    <tr><td align="left">duration_minutes</td><td align="left">CHECK &gt; 0</td></tr>
+    <tr><td align="left">price</td><td align="left">CHECK &gt;= 0</td></tr></table>>];
+  slots [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#D2E3FC" colspan="2"><b>availability_slots</b></td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">provider_id</td><td align="left">FK</td></tr>
+    <tr><td align="left">service_id</td><td align="left">FK</td></tr>
+    <tr><td align="left">start_time, end_time</td><td align="left">CHECK end &gt; start</td></tr>
+    <tr><td align="left">status</td><td align="left">OPEN | BOOKED | CANCELLED</td></tr>
+    <tr><td align="left">version</td><td align="left">optimistic lock</td></tr>
+    <tr><td align="left" colspan="2"><i>UNIQUE (provider_id, start_time) WHERE status &lt;&gt; 'CANCELLED'</i></td></tr></table>>];
+  appts [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#D2E3FC" colspan="2"><b>appointments</b></td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">slot_id</td><td align="left">FK</td></tr>
+    <tr><td align="left">customer_id</td><td align="left">FK -&gt; users</td></tr>
+    <tr><td align="left">service_id</td><td align="left">FK</td></tr>
+    <tr><td align="left">status</td><td align="left">BOOKED | CANCELLED (COMPLETED derived)</td></tr>
+    <tr><td align="left">created_at, reminder_sent_at</td><td></td></tr>
+    <tr><td align="left" colspan="2"><i>UNIQUE (slot_id) WHERE status &lt;&gt; 'CANCELLED'</i></td></tr></table>>];
+  notifs [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#FEEFC3" colspan="2"><b>notifications</b> (mock service store)</td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">idempotency_key</td><td align="left">UNIQUE</td></tr>
+    <tr><td align="left">recipient, type, message</td><td align="left">type CHECK</td></tr>
+    <tr><td align="left">received_at</td><td></td></tr></table>>];
+  memory [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#CEEAD6" colspan="2"><b>chat_memory</b> (AI assistant)</td></tr>
+    <tr><td align="left">id</td><td align="left">PK</td></tr>
+    <tr><td align="left">conversation_id, position</td><td align="left">UNIQUE pair</td></tr>
+    <tr><td align="left">role, content</td><td></td></tr></table>>];
+  users -> providers [label="1 : 0..1", arrowhead=none];
+  providers -> slots [label="1 : N", arrowhead=crow];
+  services -> slots [label="1 : N", arrowhead=crow];
+  slots -> appts [label="1 : 0..1 active", arrowhead=odot];
+  users -> appts [label="books 1 : N", arrowhead=crow];
+  notifs -> memory [style=invis];
+}

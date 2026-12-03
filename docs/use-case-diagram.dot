@@ -1,0 +1,38 @@
+// FitBook use case diagram (render: dot -Tpng -Gdpi=200 use-case-diagram.dot -o use-case-diagram.png)
+digraph usecases {
+  rankdir=LR; graph [fontname="Helvetica", nodesep=0.25, ranksep=0.9, pad=0.3];
+  node [fontname="Helvetica", fontsize=11]; edge [arrowhead=none, color="#555555"];
+
+  member  [label="Member\n(customer)", shape=box, style="rounded,filled", fillcolor="#E8F0FE"];
+  trainer [label="Trainer\n(provider)", shape=box, style="rounded,filled", fillcolor="#E8F0FE"];
+
+  subgraph cluster_app {
+    label="FitBook"; fontname="Helvetica-Bold"; fontsize=13; style=rounded; color="#888888";
+    node [shape=ellipse, style=filled, fillcolor="#FFFFFF"];
+    login     [label="Log in"];
+    browse    [label="Browse / filter open slots"];
+    book      [label="Book a slot"];
+    mine      [label="View my appointments"];
+    cancel    [label="Cancel my appointment"];
+    chat      [label="Ask the AI assistant\n(find, book, cancel, policy Q&A)"];
+    slots     [label="Create / remove\navailability slots"];
+    schedule  [label="View bookings with me"];
+    runrem    [label="Run reminder agent now"];
+    notify    [label="Send confirmation /\ncancellation notice", fillcolor="#FFF4E0"];
+    remind    [label="Send AI-written\nreminders (every 15 min)", fillcolor="#FFF4E0"];
+  }
+
+  timer  [label="Scheduler\n(@Scheduled timer)", shape=box, style="rounded,dashed"];
+  notifs [label="Notification\nService (mock)", shape=box, style="rounded,filled", fillcolor="#F1F3F4"];
+  gemini [label="Gemini API", shape=box, style="rounded,filled", fillcolor="#F1F3F4"];
+
+  member -> {login browse book mine cancel chat};
+  trainer -> {login slots schedule runrem};
+  book -> notify [arrowhead=open, style=dashed, label="<<include>>", fontsize=9];
+  cancel -> notify [arrowhead=open, style=dashed, label="<<include>>", fontsize=9];
+  chat -> book [arrowhead=open, style=dashed, label="<<uses>>", fontsize=9];
+  runrem -> remind [arrowhead=open, style=dashed];
+  timer -> remind;
+  {notify remind} -> notifs;
+  {chat remind} -> gemini;
+}

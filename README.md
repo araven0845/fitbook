@@ -1,4 +1,4 @@
-# FitBook — CMPE 172 Term Project (Milestone 4)
+# FitBook — CMPE 172 Term Project (Final)
 
 Online Appointment Scheduling System, fitness-studio scenario: members book
 sessions with trainers for a given service (personal training, HIIT, yoga,
@@ -6,6 +6,13 @@ mobility). Individually built for SJSU CMPE 172 — Enterprise Software
 Platforms.
 
 ## What it implements
+
+**Final delivery (tag `final`)**: all four milestones integrated into one
+working system, with a demo-ready setup and the final report diagrams in
+`docs/`: a use case diagram (`use-case-diagram.png`), an architecture diagram
+(`architecture-diagram.png`) and the final database schema
+(`er-diagram-final.png`), each with its Graphviz `.dot` source. The sections
+below describe what each milestone added.
 
 **Milestone 1 (skeleton, tag `milestone-1`)**: layered `controller` →
 `service` → `repository` → JDBC with hand-written SQL and no ORM, the 5-table
@@ -469,6 +476,9 @@ docs/
   block-diagram.png, block-diagram.mmd   System block diagram
   wireframes/                            4 wireframes + combined wireframes.pdf
   distribution-diagram.png, .dot         Client -> Scheduler -> Notification Service
+  use-case-diagram.png, .dot             Final: actors and use cases
+  architecture-diagram.png, .dot         Final: layers, AI agents, notification boundary, Gemini
+  er-diagram-final.png, .dot             Final: full schema incl. notifications and chat_memory
 Dockerfile, docker-compose.yml           Container packaging
 .github/workflows/ci.yml                 Build, test and image build on every push
 ```
